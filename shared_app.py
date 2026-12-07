@@ -174,7 +174,6 @@ def exchange(rid):
             raise Problem('Exchange not found. Check the invitation link.',404)
         room = row[0]
         token = None
-        overview = None
         if action in ('join','login'):
             name, password = credentials(d)
             existing = next((m for m in room['members'] if m['name'].casefold()==name.casefold()),None)
@@ -218,13 +217,6 @@ def exchange(rid):
                             break
                     room['pairs']=dict(zip(ids,matched))
                     room['drawn']=True
-                elif action=='overview':
-                    if member['id']!=room['host']:
-                        raise Problem('Only the organizer can view all matches.',403)
-                    if not room['drawn']:
-                        raise Problem('Names have not been drawn yet.')
-                    names={m['id']:m['name'] for m in room['members']}
-                    overview=[{'giver':names[g],'receiver':names[r]} for g,r in room['pairs'].items() if g in names and r in names]
                 elif action=='logout':
                     member['token']=digest(secrets.token_urlsafe(32))
                 else:
@@ -233,6 +225,4 @@ def exchange(rid):
         result={'state':view(room,member)}
         if token:
             result['token']=token
-        if overview is not None:
-            result['overview']=overview
         return jsonify(result)
